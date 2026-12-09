@@ -5,3 +5,7 @@ tmp/
 *.pyc
 Thumbs.db
 .DS_Store
+data/phiusiil_urls.csv
+data/raw/
+output/models/
+catboost_info/

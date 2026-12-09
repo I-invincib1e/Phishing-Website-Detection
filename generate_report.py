@@ -1,339 +1,462 @@
-from pathlib import Path
+"""Generate the comprehensive Final Research Project Report (PDF) from verified results."""
+
+from __future__ import annotations
+
 import json
+from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle,
-    Image, KeepTogether, ListFlowable, ListItem
+    Image,
+    KeepTogether,
+    ListFlowable,
+    ListItem,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
 )
 
-
-ROOT = Path(__file__).resolve().parent
-RESULTS = json.loads((ROOT / "output" / "results.json").read_text(encoding="utf-8"))
-OUT = ROOT / "output" / "pdf" / "phishing_detection_report.pdf"
-OUT.parent.mkdir(parents=True, exist_ok=True)
-FIG = ROOT / "output" / "figures"
+from src.config import (
+    ACADEMIC_YEAR,
+    CLASS_NAME,
+    DEPARTMENT_NAME,
+    FIGURES_DIR,
+    GUIDES,
+    PDF_DIR,
+    PROJECT_SUBTITLE,
+    PROJECT_TITLE,
+    REFERENCES_IEEE,
+    REPORT_DATE,
+    RESULTS_PATH,
+    TEAM_MEMBERS,
+    UNIVERSITY_LOCATION,
+    UNIVERSITY_NAME,
+)
 
 NAVY = colors.HexColor("#17324D")
 BLUE = colors.HexColor("#2F6690")
-TEAL = colors.HexColor("#3A8D8C")
+TEAL = colors.HexColor("#2A9D8F")
 PALE = colors.HexColor("#EAF2F8")
 LIGHT = colors.HexColor("#F5F7FA")
 ORANGE = colors.HexColor("#E76F51")
 GREY = colors.HexColor("#5D6D7E")
-
-styles = getSampleStyleSheet()
-styles.add(ParagraphStyle(
-    name="ReportTitle", parent=styles["Title"], fontName="Helvetica-Bold",
-    fontSize=24, leading=29, textColor=NAVY, alignment=TA_CENTER, spaceAfter=18
-))
-styles.add(ParagraphStyle(
-    name="Subtitle", parent=styles["Normal"], fontSize=12, leading=17,
-    textColor=GREY, alignment=TA_CENTER, spaceAfter=10
-))
-styles.add(ParagraphStyle(
-    name="H1x", parent=styles["Heading1"], fontName="Helvetica-Bold",
-    fontSize=17, leading=21, textColor=NAVY, spaceBefore=8, spaceAfter=10
-))
-styles.add(ParagraphStyle(
-    name="H2x", parent=styles["Heading2"], fontName="Helvetica-Bold",
-    fontSize=12.5, leading=16, textColor=BLUE, spaceBefore=10, spaceAfter=6
-))
-styles.add(ParagraphStyle(
-    name="Bodyx", parent=styles["BodyText"], fontName="Helvetica",
-    fontSize=9.5, leading=14, alignment=TA_JUSTIFY, textColor=colors.HexColor("#263238"),
-    spaceAfter=7
-))
-styles.add(ParagraphStyle(
-    name="Smallx", parent=styles["BodyText"], fontName="Helvetica",
-    fontSize=8, leading=11, textColor=GREY, spaceAfter=4
-))
-styles.add(ParagraphStyle(
-    name="Callout", parent=styles["BodyText"], fontName="Helvetica-Bold",
-    fontSize=10, leading=15, textColor=NAVY, backColor=PALE,
-    borderColor=BLUE, borderWidth=0.6, borderPadding=9, spaceBefore=14, spaceAfter=10
-))
-styles.add(ParagraphStyle(
-    name="TableText", parent=styles["BodyText"], fontName="Helvetica",
-    fontSize=7.7, leading=10, alignment=TA_LEFT
-))
-styles.add(ParagraphStyle(
-    name="TableHeader", parent=styles["BodyText"], fontName="Helvetica-Bold",
-    fontSize=7.7, leading=10, alignment=TA_LEFT, textColor=colors.white
-))
+INK = colors.HexColor("#263238")
 
 
-def P(text, style="Bodyx"):
-    return Paragraph(text, styles[style])
+def build_pdf_report(out_path: Path = PDF_DIR / "phishing_detection_report.pdf") -> Path:
+    results = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
+    t1 = results["track1_legacy"]
+    t2 = results["track2_modern"]
+    t1a = t1["audit"]
+    t2a = t2["audit"]
 
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle("RUniv", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=14, leading=18, textColor=NAVY, alignment=TA_CENTER, spaceAfter=3))
+    styles.add(ParagraphStyle("RDept", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=11.5, leading=15, textColor=BLUE, alignment=TA_CENTER, spaceAfter=4))
+    styles.add(ParagraphStyle("RTitle", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=19, leading=24, textColor=NAVY, alignment=TA_CENTER, spaceAfter=10))
+    styles.add(ParagraphStyle("RSub", parent=styles["Normal"], fontName="Helvetica", fontSize=10.5, leading=14.5, textColor=GREY, alignment=TA_CENTER, spaceAfter=6))
+    styles.add(ParagraphStyle("RBanner", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=12, leading=16, textColor=ORANGE, alignment=TA_CENTER, spaceBefore=6, spaceAfter=6))
+    styles.add(ParagraphStyle("H1x", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=15.5, leading=20, textColor=NAVY, spaceBefore=8, spaceAfter=8))
+    styles.add(ParagraphStyle("H2x", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=12, leading=15.5, textColor=BLUE, spaceBefore=9, spaceAfter=5))
+    styles.add(ParagraphStyle("Bodyx", parent=styles["BodyText"], fontName="Helvetica", fontSize=9.5, leading=14, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=6.5))
+    styles.add(ParagraphStyle("Smallx", parent=styles["BodyText"], fontName="Helvetica", fontSize=8.2, leading=11, textColor=GREY, alignment=TA_CENTER, spaceAfter=4))
+    styles.add(ParagraphStyle("Callout", parent=styles["BodyText"], fontName="Helvetica-Bold", fontSize=9.8, leading=14.5, textColor=NAVY, backColor=PALE, borderColor=BLUE, borderWidth=0.6, borderPadding=9, spaceBefore=12, spaceAfter=10))
+    styles.add(ParagraphStyle("TableText", parent=styles["BodyText"], fontName="Helvetica", fontSize=7.7, leading=10, alignment=TA_LEFT, textColor=INK))
+    styles.add(ParagraphStyle("TableHeader", parent=styles["BodyText"], fontName="Helvetica-Bold", fontSize=7.7, leading=10, alignment=TA_LEFT, textColor=colors.white))
+    styles.add(ParagraphStyle("Refx", parent=styles["BodyText"], fontName="Helvetica", fontSize=8.4, leading=11.5, alignment=TA_LEFT, textColor=INK, spaceAfter=4))
 
-def bullets(items):
-    return ListFlowable(
-        [ListItem(P(item), leftIndent=12) for item in items],
-        bulletType="bullet", start="circle", leftIndent=18, bulletFontSize=6,
-        spaceAfter=6
+    def P(text: str, style: str = "Bodyx") -> Paragraph:
+        return Paragraph(text, styles[style])
+
+    def bullets(items: list[str]) -> ListFlowable:
+        return ListFlowable(
+            [ListItem(P(item), leftIndent=12) for item in items],
+            bulletType="bullet", start="circle", leftIndent=18, bulletFontSize=5.5, spaceAfter=6,
+        )
+
+    def make_table(data: list[list], widths=None, header: bool = True):
+        cooked = [
+            [
+                cell if hasattr(cell, "wrap")
+                else P(str(cell), "TableHeader" if (header and r_idx == 0) else "TableText")
+                for cell in row
+            ]
+            for r_idx, row in enumerate(data)
+        ]
+        tbl = Table(cooked, colWidths=widths, repeatRows=1 if header else 0, hAlign="CENTER")
+        cmds = [
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("ROWBACKGROUNDS", (0, 1 if header else 0), (-1, -1), [colors.white, LIGHT]),
+        ]
+        if header:
+            cmds.append(("BACKGROUND", (0, 0), (-1, 0), NAVY))
+        tbl.setStyle(TableStyle(cmds))
+        return tbl
+
+    def fig(filename: str, caption: str, width: float = 16.4 * cm, max_height: float = 9.8 * cm):
+        path = FIGURES_DIR / filename
+        iw, ih = ImageReader(str(path)).getSize()
+        scale = min(width / iw, max_height / ih)
+        img = Image(str(path), width=iw * scale, height=ih * scale, hAlign="CENTER")
+        return KeepTogether([img, Spacer(1, 3), P(caption, "Smallx"), Spacer(1, 5)])
+
+    def footer(canvas, doc):
+        canvas.saveState()
+        w, _ = A4
+        canvas.setStrokeColor(colors.HexColor("#D5DCE3"))
+        canvas.line(1.8 * cm, 1.35 * cm, w - 1.8 * cm, 1.35 * cm)
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(GREY)
+        canvas.drawString(1.8 * cm, 0.95 * cm, f"{DEPARTMENT_NAME} — BAMU | {CLASS_NAME}")
+        canvas.drawRightString(w - 1.8 * cm, 0.95 * cm, f"Page {doc.page}")
+        canvas.restoreState()
+
+    doc = SimpleDocTemplate(
+        str(out_path), pagesize=A4, rightMargin=1.8 * cm, leftMargin=1.8 * cm,
+        topMargin=1.7 * cm, bottomMargin=1.8 * cm,
+        title=PROJECT_TITLE,
+        author=", ".join(m["name"] for m in TEAM_MEMBERS),
     )
 
+    story = []
 
-def table(data, widths=None, header=True, font_size=7.5):
-    cooked = [
-        [
-            cell if hasattr(cell, "wrap")
-            else P(str(cell), "TableHeader" if (header and r_idx == 0) else "TableText")
-            for cell in row
-        ]
-        for r_idx, row in enumerate(data)
+    # 1. Cover Page
+    story += [
+        Spacer(1, 0.7 * cm),
+        P(UNIVERSITY_NAME.upper(), "RUniv"),
+        P(UNIVERSITY_LOCATION, "RSub"),
+        P(DEPARTMENT_NAME, "RDept"),
+        P(f"{CLASS_NAME}  |  Academic Year {ACADEMIC_YEAR}", "RSub"),
+        Spacer(1, 0.6 * cm),
+        P("FINAL RESEARCH PROJECT REPORT", "RBanner"),
+        P(PROJECT_TITLE, "RTitle"),
+        P(PROJECT_SUBTITLE, "RSub"),
+        Spacer(1, 0.6 * cm),
+        P("Submitted in partial fulfillment of the requirements for the degree of<br/><b>Master of Computer Applications (MCA)</b>", "RSub"),
+        Spacer(1, 0.5 * cm),
+        P("<b>Submitted By</b>", "RSub"),
+        make_table(
+            [["Sr.", "Student Name", "PRN", "Research Contribution"]]
+            + [[str(m["sr"]), m["name"], m["prn"], m["role"]] for m in TEAM_MEMBERS],
+            widths=[1.1 * cm, 3.5 * cm, 3.9 * cm, 8.3 * cm],
+        ),
+        Spacer(1, 0.5 * cm),
+        P("<b>Under the Guidance of</b>", "RSub"),
+        make_table(
+            [["Project Guide", "Department & University"]]
+            + [[g, f"{DEPARTMENT_NAME}, {UNIVERSITY_NAME}"] for g in GUIDES],
+            widths=[5.6 * cm, 11.2 * cm],
+        ),
+        Spacer(1, 0.7 * cm),
+        P(f"<b>Submission Date:</b> {REPORT_DATE}", "RSub"),
+        PageBreak(),
     ]
-    t = Table(cooked, colWidths=widths, repeatRows=1 if header else 0, hAlign="LEFT")
-    commands = [
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
-        ("LEFTPADDING", (0, 0), (-1, -1), 5),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("ROWBACKGROUNDS", (0, 1 if header else 0), (-1, -1), [colors.white, LIGHT]),
-        ("FONTSIZE", (0, 0), (-1, -1), font_size),
+
+    # 2. Certificate & Declaration
+    story += [
+        P("CERTIFICATE", "RTitle"),
+        Spacer(1, 0.4 * cm),
+        P(
+            f"This is to certify that the Research Project Report entitled <b><i>\"{PROJECT_TITLE}\"</i></b> "
+            f"is a bonafide work carried out by <b>{TEAM_MEMBERS[0]['name']}</b> (PRN: {TEAM_MEMBERS[0]['prn']}), "
+            f"<b>{TEAM_MEMBERS[1]['name']}</b> (PRN: {TEAM_MEMBERS[1]['prn']}), and "
+            f"<b>{TEAM_MEMBERS[2]['name']}</b> (PRN: {TEAM_MEMBERS[2]['prn']}), "
+            f"students of <b>{CLASS_NAME}</b> at the <b>{DEPARTMENT_NAME}</b>, <b>{UNIVERSITY_NAME}</b>, "
+            f"{UNIVERSITY_LOCATION}, during the academic year <b>{ACADEMIC_YEAR}</b>, in partial fulfillment "
+            f"of the requirements for the Master of Computer Applications (MCA) program under our supervision and guidance."
+        ),
+        Spacer(1, 1.4 * cm),
+        make_table([
+            ["Project Guide", "Project Guide", "Head of Department"],
+            [
+                f"<br/><br/>___________________________<br/>{GUIDES[0]}<br/>{DEPARTMENT_NAME}",
+                f"<br/><br/>___________________________<br/>{GUIDES[1]}<br/>{DEPARTMENT_NAME}",
+                f"<br/><br/>___________________________<br/>Head, {DEPARTMENT_NAME}<br/>{UNIVERSITY_NAME}",
+            ],
+        ], widths=[5.6 * cm, 5.6 * cm, 5.6 * cm]),
+        Spacer(1, 1.2 * cm),
+        P("DECLARATION", "RTitle"),
+        Spacer(1, 0.3 * cm),
+        P(
+            f"We hereby declare that the project report titled <b><i>\"{PROJECT_TITLE}\"</i></b> submitted to the "
+            f"<b>{DEPARTMENT_NAME}, {UNIVERSITY_NAME}</b> is an authentic record of our own experimental work, "
+            f"critical reproduction, and modern pipeline implementation carried out under the guidance of "
+            f"<b>{GUIDES[0]}</b> and <b>{GUIDES[1]}</b>. All datasets, codebases, and prior research referenced "
+            f"have been duly acknowledged."
+        ),
+        Spacer(1, 0.9 * cm),
+        make_table(
+            [["Student Name", "PRN", "Signature", "Date"]]
+            + [[f"{m['sr']}. {m['name']}", m["prn"], "", REPORT_DATE] for m in TEAM_MEMBERS],
+            widths=[4.6 * cm, 4.2 * cm, 4.8 * cm, 3.2 * cm],
+        ),
+        PageBreak(),
     ]
-    if header:
-        commands.extend([
-            ("BACKGROUND", (0, 0), (-1, 0), NAVY),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+
+    # 3. Acknowledgement & Abstract
+    story += [
+        P("Acknowledgement", "H1x"),
+        P(
+            f"We express our sincere gratitude to our project guides, <b>{GUIDES[0]}</b> and <b>{GUIDES[1]}</b>, "
+            f"for their invaluable mentorship, methodological feedback, and continuous encouragement throughout this research. "
+            f"We also thank the Head of Department and faculty members of the <b>{DEPARTMENT_NAME}</b>, <b>{UNIVERSITY_NAME}</b>, "
+            f"for providing the academic environment and guidance necessary to complete this work."
+        ),
+        Spacer(1, 0.5 * cm),
+        P("Abstract", "H1x"),
+    ]
+    hyb = t2["test_results"]["Hybrid Stacking Ensemble"]
+    xgb1 = t1["test_results"]["XGBoost"]
+    op_1p = t2["operating_points"]["fpr_1pct"]
+    op_01p = t2["operating_points"]["fpr_0.1pct"]
+    story += [
+        P(
+            f"Automated phishing detection is frequently benchmarked on aging datasets with hidden duplicate leakage and uncalibrated evaluation. "
+            f"This project presents a dual-track empirical study. In <b>Track 1</b>, we audit the widely cited 2012 UCI Phishing Websites dataset (#327, {t1a['raw_rows']:,} rows) "
+            f"and Nicolas Papernot's 2015 decision-tree tutorial, revealing {t1a['exact_duplicate_rows']:,} exact duplicate rows ({t1a['exact_duplicate_rows']/t1a['raw_rows']:.1%}), "
+            f"{t1a['conflicting_feature_patterns']} contradictory feature vectors, and an internal 2,456-vs-11,055 protocol mismatch. Across eight classifiers evaluated on the "
+            f"deduplicated split ({t1a['unique_rows']:,} unique rows), modern gradient boosting (XGBoost F1={xgb1['f1']:.3f}, MCC={xgb1['mcc']:.3f}, ROC-AUC={xgb1['roc_auc']:.3f}) "
+            f"outperforms legacy single-tree baselines."
+        ),
+        P(
+            f"In <b>Track 2</b>, we address the legacy dataset's missing raw URLs and outdated threat patterns by building a zero-fetch raw-URL detection pipeline on the "
+            f"2024 <b>PhiUSIIL Phishing URL Dataset</b> (UCI #967, {t2a['raw_rows']:,} raw records; {t2a['unique_urls']:,} unique URLs across {t2a['unique_registered_domains']:,} registered domains). "
+            f"Using strict registered-domain-grouped splitting (zero cross-split domain overlap), 28 deterministic lexical/entropy/deception features, and character (3–5)-gram TF-IDF modeling, "
+            f"our 3-fold out-of-fold <b>Hybrid Stacking Ensemble</b> (XGBoost + LightGBM + CatBoost + Char-Ngram LR) achieves <b>{hyb['accuracy']:.2%} accuracy</b>, "
+            f"<b>{hyb['f1']:.4f} F1</b>, <b>{hyb['mcc']:.4f} MCC</b>, <b>{hyb['roc_auc']:.4f} ROC-AUC</b>, and <b>{hyb['ece']:.4f} ECE</b> without fetching page HTML. "
+            f"Finally, SHAP explanations illuminate key lexical drivers, while Bayesian prevalence-shift analysis demonstrates why 0.1%–1.0% false-positive operating policies are vital for SOC deployment."
+        ),
+        P(
+            "Keywords: Phishing Detection, Gradient Boosting, XGBoost, LightGBM, CatBoost, PhiUSIIL, SHAP Explainability, Calibration, Prevalence Shift.",
+            "Callout",
+        ),
+        PageBreak(),
+    ]
+
+    # Chapter 1: Introduction
+    story += [
+        P("1. Introduction", "H1x"),
+        P("1.1 Problem Context", "H2x"),
+        P(
+            "Phishing attacks deceive users into revealing credentials, banking OTPs, or enterprise tokens via look-alike websites. "
+            "In 2024–2026 threat campaigns, attackers rarely rely on plain HTTP IP addresses alone; instead, they abuse free serverless/cloud platforms "
+            "(such as <i>web.app</i>, <i>firebaseapp.com</i>, <i>repl.co</i>, and <i>workers.dev</i>) that automatically issue valid HTTPS certificates. "
+            "Because malicious URLs rotate rapidly, pre-fetch machine learning classifiers that inspect raw URL syntax, character distributions, and deception signals "
+            "before establishing a browser connection offer critical protection."
+        ),
+        P("1.2 Research Objectives", "H2x"),
+        bullets([
+            "Critically audit and reproduce the legacy 2012/2015 UCI #327 phishing benchmark, exposing duplicate leakage, label ambiguity, and split inconsistencies.",
+            "Design a deterministic, zero-network 28-feature URL extractor (src/url_features.py) capturing entropy, character continuation, Punycode, shorteners, and brand-impersonation tokens.",
+            "Evaluate modern gradient-boosted ensembles (XGBoost, LightGBM, CatBoost), character n-gram TF-IDF models, and a domain-grouped Hybrid Stacking Ensemble on 235,795 modern URLs (PhiUSIIL #967).",
+            "Integrate SHAP (TreeExplainer) global and local explanations alongside Expected Calibration Error (ECE) and Bayesian prevalence-shift stress testing.",
+            "Deliver a reusable pre-fetch URL prediction CLI (src/predict_url.py) verified for live demonstration.",
+        ]),
+        PageBreak(),
+    ]
+
+    # Chapter 2: Literature Review
+    story += [
+        P("2. Literature Review & Comparative Gap", "H1x"),
+        P(
+            "Prior phishing detection research spans rule-based tabular benchmarks, deep subword transformers, and hybrid URL/DOM security profiles. "
+            "Table 2.1 contrasts seminal studies with our proposed dual-track explainable framework."
+        ),
+        make_table([
+            ["Study / Year", "Dataset & Representation", "Core Methodology", "Limitations Addressed in This Work"],
+            ["Mohammad et al. (2012) [2][3]", "UCI #327 (11,055 rows, 30 rules)", "Discretized (-1/0/1) URL/SSL/HTML heuristics.", "No raw URLs, no timestamps, 47.1% exact duplicates."],
+            ["Papernot (2015) [1]", "UCI #327 (2,000 train slice)", "Unseeded Decision Tree vs. Logistic Regression.", "Python 2 code, version mismatch (2,456 vs 11,055), accuracy-only."],
+            ["Maneriker et al. (2021) URLTran [4]", "Large enterprise URL corpora", "BERT/RoBERTa transformer evaluated at 0.01% FPR.", "High GPU latency; lacks per-feature lexical SHAP explanations."],
+            ["Prasad & Chandra (2024) PhiUSIIL [5][6]", "PhiUSIIL UCI #967 (235,795 URLs)", "URL + live DOM/HTML security similarity features.", "Post-fetch DOM features require downloading target pages; needs pre-fetch domain-grouped eval."],
+            ["Present Study (2026)", "UCI #327 + PhiUSIIL #967 (Raw URL)", "Domain-grouped OOF Hybrid Stack (GBDT + Char-Ngram) + SHAP.", "Zero-fetch inference, zero domain overlap, ECE calibration & prevalence shift."],
+        ], widths=[3.2 * cm, 3.6 * cm, 4.7 * cm, 5.3 * cm]),
+        PageBreak(),
+    ]
+
+    # Chapter 3: Data Audit & Leakage Analysis
+    story += [
+        P("3. Dataset Auditing & Leakage Analysis", "H1x"),
+        P("3.1 Track 1 Audit: Legacy UCI #327", "H2x"),
+        P(
+            f"The legacy CSV contains {t1a['raw_rows']:,} instances and {t1a['raw_predictors']} categorical/ordinal predictors (-1, 0, 1), contradicting the tutorial README's "
+            f"description of 2,456 rows. Our modernized reproduction yields {t1['source_current_behavior']['accuracy']:.4f} accuracy under the code's actual slice ([2000:], 9,055 test rows) "
+            f"versus {t1['source_readme_interpretation']['accuracy']:.4f} under the README slice ([2000:2456], 456 test rows). More critically, the file contains {t1a['exact_duplicate_rows']:,} "
+            f"exact duplicate rows (47.1%) and {t1a['conflicting_feature_patterns']} feature vectors associated with conflicting labels, leaving {t1a['unique_rows']:,} unique rows after deduplication."
+        ),
+        P("3.2 Track 2 Audit: Modern PhiUSIIL UCI #967 (2024)", "H2x"),
+        P(
+            f"PhiUSIIL provides {t2a['raw_rows']:,} modern records with raw URLs. Verification of sample URLs confirms that raw label 1 denotes Legitimate and label 0 denotes Phishing; "
+            f"our pipeline normalizes the target so <b>1 uniformly represents Phishing</b> across both tracks. Removing {t2a['exact_url_duplicates']} exact duplicate URLs leaves "
+            f"<b>{t2a['unique_urls']:,} unique URLs</b> ({t2a['phishing_urls']:,} phishing, {t2a['legitimate_urls']:,} legitimate) spanning <b>{t2a['unique_registered_domains']:,} unique registered domains</b>. "
+            f"Inspection of top phishing domains highlights heavy cloud-hosting abuse (such as web.app, firebaseapp.com, repl.co, and weeblysite.com), underscoring why naive row-level splits leak hosting patterns. "
+            f"Our GroupShuffleSplit and 3-fold StratifiedGroupKFold enforce <b>{t2a['cross_split_domain_overlap']} cross-split domain overlap</b>."
+        ),
+        fig("fig1_dataset_audit.png", "Figure 3.1: Comparative audit of Legacy UCI #327 (left) and Modern PhiUSIIL #967 (right).", max_height=8.2 * cm),
+        PageBreak(),
+    ]
+
+    # Chapter 4: Methodology & Architecture
+    story += [
+        P("4. Proposed System Architecture & Feature Engineering", "H1x"),
+        fig("fig0_system_architecture.png", "Figure 4.1: End-to-end dual-track architecture combining legacy audit, pre-fetch URL profiling, OOF stacking, and SHAP.", max_height=8.4 * cm),
+        P("4.1 Pre-Fetch Lexical, Entropy & Deception Features (Track 2)", "H2x"),
+        P(
+            "Rather than relying on PhiUSIIL's post-fetch HTML DOM columns (which require fetching untrusted pages), src/url_features.py computes 28 deterministic pre-fetch features directly from each URL string:"
+        ),
+        make_table([
+            ["Feature Category", "Extracted Signals (28 Features)", "Cybersecurity Rationale"],
+            ["Length & Counts", "url_length, host_length, path_length, query_length, num_dots, num_hyphens, num_underscores, num_slashes, num_digits, host_digits, num_query_params, num_special_chars", "Phishing URLs frequently pad paths/queries or chain subdomains to obscure destination hosts."],
+            ["Ratios & Entropy", "digit_ratio, letter_ratio, char_continuation_rate, url_shannon_entropy, host_shannon_entropy", "Randomized DGA domains and encoded tracking tokens elevate Shannon entropy and disrupt character runs."],
+            ["Structural & Deception", "subdomain_count, has_ip_address, has_at_symbol, has_double_slash_redirect, is_https, has_punycode, is_shortener, has_suspicious_tld, suspicious_token_count, brand_impersonation_signal, has_nonstandard_port", "Captures IDN homoglyphs (xn--), IP literals, abused cheap TLDs, shorteners, lure tokens, and brand spoofing outside the registered domain."],
+        ], widths=[3.2 * cm, 7.6 * cm, 6.0 * cm]),
+        PageBreak(),
+    ]
+
+    # Chapter 5: Experimental Results
+    story += [
+        P("5. Experimental Results & Comparative Evaluation", "H1x"),
+        P("5.1 Track 1 Results: Legacy vs. Modern Classifiers (UCI #327)", "H2x"),
+    ]
+    t1_sorted = sorted(t1["test_results"].items(), key=lambda kv: kv[1]["f1"], reverse=True)
+    t1_tbl = [["Model", "Accuracy", "Precision", "Recall", "F1", "F2", "MCC", "ROC-AUC", "Brier"]] + [
+        [m, f"{v['accuracy']:.4f}", f"{v['precision']:.4f}", f"{v['recall']:.4f}",
+         f"{v['f1']:.4f}", f"{v['f2']:.4f}", f"{v['mcc']:.4f}", f"{v['roc_auc']:.4f}", f"{v['brier']:.4f}"]
+        for m, v in t1_sorted
+    ]
+    mc1 = t1["mcnemar_dt_vs_xgb"]
+    story += [
+        make_table(t1_tbl, widths=[3.2 * cm] + [1.7 * cm] * 8),
+        Spacer(1, 5),
+        P(
+            f"On deduplicated UCI #327 (n={t1a['test_rows']:,}), XGBoost achieves F1={xgb1['f1']:.4f} and ROC-AUC={xgb1['roc_auc']:.4f}, "
+            f"statistically outperforming the pruned Decision Tree baseline (McNemar chi2={mc1['statistic']:.2f}, p={mc1['p_value']:.4g})."
+        ),
+        fig("fig2_track1_model_comparison.png", "Figure 5.1: Track 1 held-out performance across eight model families on deduplicated UCI #327.", max_height=8.2 * cm),
+        PageBreak(),
+        P("5.2 Track 2 Results: Domain-Grouped Raw-URL Benchmark (PhiUSIIL #967)", "H2x"),
+    ]
+    t2_sorted = sorted(t2["test_results"].items(), key=lambda kv: kv[1]["f1"], reverse=True)
+    t2_tbl = [["Model (Pre-Fetch Raw URL)", "Acc", "Prec", "Rec", "F1", "MCC", "AUC", "FPR", "ECE"]] + [
+        [m, f"{v['accuracy']:.4f}", f"{v['precision']:.4f}", f"{v['recall']:.4f}",
+         f"{v['f1']:.4f}", f"{v['mcc']:.4f}", f"{v['roc_auc']:.4f}", f"{v['fpr']:.4f}", f"{v['ece']:.4f}"]
+        for m, v in t2_sorted
+    ]
+    mc2 = t2["mcnemar_lr_vs_hybrid"]
+    story += [
+        make_table(t2_tbl, widths=[4.2 * cm] + [1.55 * cm] * 8),
+        Spacer(1, 5),
+        P(
+            f"Evaluated strictly on unseen registered domains (n={t2a['test_rows']:,} test URLs, 0 domain overlap), the <b>Hybrid Stacking Ensemble</b> "
+            f"combines domain-grouped OOF probabilities from XGBoost, LightGBM, CatBoost, and Character (3–5)-gram TF-IDF Logistic Regression, reaching "
+            f"<b>{hyb['accuracy']:.2%} accuracy</b>, <b>{hyb['f1']:.4f} F1</b>, <b>{hyb['roc_auc']:.4f} ROC-AUC</b>, and <b>{hyb['ece']:.4f} ECE</b> "
+            f"(McNemar vs. Lexical LR: chi2={mc2['statistic']:.1f}, p={mc2['p_value']:.3e})."
+        ),
+        fig("fig3_track2_roc_pr_curves.png", "Figure 5.2: Track 2 ROC and Precision-Recall curves on unseen registered domains.", max_height=6.8 * cm),
+        fig("fig4_track2_confusion_matrices.png", "Figure 5.3: Track 2 held-out confusion matrices (gridlines suppressed for cell clarity).", max_height=5.0 * cm),
+        PageBreak(),
+        P("5.3 Track 2B Audit: Collection Artifacts & De-Biased Hostname Evaluation", "H2x"),
+        P(
+            f"Auditing PhiUSIIL reveals a critical collection asymmetry: <b>{t2a['legitimate_https_www_root_pct']:.1%}</b> of all legitimate URLs "
+            f"in the dataset are canonicalized as bare <code>https://www.&lt;domain&gt;</code> root URLs with zero path, compared with only "
+            f"<b>{t2a['phishing_https_www_root_pct']:.1%}</b> of phishing URLs. Naive raw-URL classifiers therefore exploit scheme, <code>www.</code>, "
+            f"and trailing-slash presence—which can trigger false positives when a user supplies a legitimate root URL with a trailing slash "
+            f"(such as <code>https://www.bamu.ac.in/</code>). Table 5.3 reports our <b>Track 2B De-Biased Hostname-Only</b> evaluation after stripping "
+            f"scheme, <code>www.</code>, and path artifacts while preserving zero cross-split domain overlap."
+        ),
+    ]
+    t2b_sorted = sorted(t2["debiased_test_results"].items(), key=lambda kv: kv[1]["f1"], reverse=True)
+    t2b_tbl = [["De-Biased Hostname Model", "Acc", "Prec", "Rec", "F1", "MCC", "AUC", "FPR", "ECE"]] + [
+        [m, f"{v['accuracy']:.4f}", f"{v['precision']:.4f}", f"{v['recall']:.4f}",
+         f"{v['f1']:.4f}", f"{v['mcc']:.4f}", f"{v['roc_auc']:.4f}", f"{v['fpr']:.4f}", f"{v['ece']:.4f}"]
+        for m, v in t2b_sorted
+    ]
+    deb_hyb = t2["debiased_test_results"]["Debiased Host Hybrid"]
+    story += [
+        make_table(t2b_tbl, widths=[4.2 * cm] + [1.55 * cm] * 8),
+        Spacer(1, 6),
+        P(
+            f"Removing collection artifacts reduces headline accuracy from {hyb['accuracy']:.2%} (Track 2A) to <b>{deb_hyb['accuracy']:.2%}</b> "
+            f"(F1={deb_hyb['f1']:.4f}, MCC={deb_hyb['mcc']:.4f}, ROC-AUC={deb_hyb['roc_auc']:.4f}), quantifying the true hostname-level signal "
+            f"without scheme/path shortcuts. Accordingly, our live CLI tool (<code>src/predict_url.py</code>) uses the De-Biased Host Hybrid ensemble "
+            f"paired with explicit URL deception guardrails."
+        ),
+        PageBreak(),
+    ]
+
+    # Chapter 6: SHAP, Calibration & Prevalence Shift
+    story += [
+        P("6. Explainable AI (SHAP), Calibration & Deployment Realism", "H1x"),
+        P("6.1 Global SHAP Audit: Raw URL (Track 2A) vs. De-Biased Hostname (Track 2B)", "H2x"),
+        P(
+            "Using shap.TreeExplainer on XGBoost, Figure 6.1 contrasts global feature attributions before and after removing PhiUSIIL collection artifacts. "
+            "On Raw URLs (left), <b>is_https</b>, <b>num_slashes</b>, and <b>path_length</b> dominate due to dataset homepage canonicalization. "
+            "Once de-biased (right), genuine structural and entropy drivers—<b>host_length</b>, <b>host_shannon_entropy</b>, <b>host_char_continuation_rate</b>, "
+            "and <b>subdomain_count</b>—govern model decisions."
+        ),
+        fig("fig5_shap_explainability.png", "Figure 6.1: Track 2A raw-URL SHAP (left, exposing collection bias) vs. Track 2B de-biased hostname SHAP (right).", max_height=6.2 * cm),
+        P("6.2 Probability Calibration & Bayesian Prevalence Shift", "H2x"),
+        fig("fig6_calibration_and_prevalence.png", "Figure 6.2: Reliability diagram (left) and Bayesian alert precision across realistic phishing base rates (right).", max_height=6.0 * cm),
+    ]
+    op_rows = [["Operating Policy", "Thresh.", "TPR (Rec.)", "FPR", "Prec@50%", "Prec@10%", "Prec@1%", "Prec@0.1%", "Alerts/10k"]]
+    for k, lbl in [("default_0.50", "Default (0.50)"), ("fpr_1pct", "1.0% FPR Target"), ("fpr_0.1pct", "0.1% FPR Target")]:
+        v = t2["operating_points"][k]
+        op_rows.append([
+            lbl, f"{v['threshold']:.3f}", f"{v['tpr']:.3%}", f"{v['fpr']:.3%}",
+            f"{v['precision_50pct']:.2%}", f"{v['precision_10pct']:.2%}",
+            f"{v['precision_1pct']:.2%}", f"{v['precision_0.1pct']:.2%}",
+            f"{v['alerts_per_10k_at_0.1pct']:.1f}",
         ])
-    t.setStyle(TableStyle(commands))
-    return t
+    story += [
+        make_table(op_rows, widths=[2.5 * cm, 1.55 * cm, 1.75 * cm, 1.45 * cm, 1.6 * cm, 1.6 * cm, 1.6 * cm, 1.8 * cm, 1.95 * cm]),
+        Spacer(1, 5),
+        P(
+            f"As Table 6.1 shows, the calibrated Hybrid Stacking Ensemble at threshold 0.50 operates at an ultra-low "
+            f"{t2['operating_points']['default_0.50']['fpr']:.3%} FPR, preserving {t2['operating_points']['default_0.50']['precision_0.1pct']:.2%} "
+            f"precision at 0.1% prevalence ({t2['operating_points']['default_0.50']['alerts_per_10k_at_0.1pct']:.1f} alerts/10k URLs), whereas relaxing to "
+            f"0.125 or 0.010 drops 0.1%-prevalence precision to {op_01p['precision_0.1pct']:.2%} and {op_1p['precision_0.1pct']:.2%}."
+        ),
+        PageBreak(),
+    ]
+
+    # Chapter 7: Conclusion & References
+    story += [
+        P("7. Conclusions, Limitations & Future Scope", "H1x"),
+        P("7.1 Key Conclusions", "H2x"),
+        bullets([
+            "Auditing legacy benchmarks is essential: UCI #327 contains 47.1% exact duplicate rows and 64 conflicting label vectors, making uncleaned splits overly optimistic.",
+            "Pre-fetch URL profiling combining 28 lexical/entropy features with character (3–5)-gram TF-IDF achieves strong generalization across unseen registered domains (PhiUSIIL #967).",
+            "SHAP attributions and probability calibration transform opaque ensemble probabilities into auditable, risk-calibrated SOC triage decisions.",
+            "Operational thresholds must reflect real-world phishing base rates (0.1%–1.0%) rather than a fixed 0.50 convention.",
+        ]),
+        P("7.2 Scope Boundaries & Future Work", "H2x"),
+        bullets([
+            "Pre-fetch URL models cannot inspect rendered webpage DOM or visual brand logos when attackers compromise clean third-party hosts with benign-looking paths.",
+            "Future extensions include fine-tuning lightweight URL transformers (URLTran/PhishBERT), integrating passive DNS/WHOIS and TLS certificate age feeds, and continuous temporal drift monitoring.",
+        ]),
+        Spacer(1, 0.3 * cm),
+        P("References", "H1x"),
+    ]
+    for ref in REFERENCES_IEEE:
+        story.append(P(ref, "Refx"))
+
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    print(f"Wrote final PDF report to {out_path}")
+    return out_path
 
 
-def fig(filename, caption, width=16.4*cm, max_height=10.5*cm):
-    path = FIG / filename
-    iw, ih = ImageReader(str(path)).getSize()
-    scale = min(width / iw, max_height / ih)
-    image = Image(str(path), width=iw * scale, height=ih * scale, hAlign="CENTER")
-    return KeepTogether([image, Spacer(1, 4), P(caption, "Smallx"), Spacer(1, 6)])
-
-
-def metric_table():
-    rows = [["Model", "Accuracy", "Precision", "Recall", "F1", "F2", "MCC", "ROC-AUC"]]
-    for model, values in RESULTS["test_results"].items():
-        rows.append([model] + [f"{values[key]:.3f}" for key in
-                              ["accuracy", "precision", "recall", "f1", "f2", "mcc", "roc_auc"]])
-    return table(rows, widths=[3.0*cm] + [1.8*cm]*7)
-
-
-def footer(canvas, doc):
-    canvas.saveState()
-    width, height = A4
-    canvas.setStrokeColor(colors.HexColor("#D5DCE3"))
-    canvas.line(2*cm, 1.45*cm, width-2*cm, 1.45*cm)
-    canvas.setFont("Helvetica", 8)
-    canvas.setFillColor(GREY)
-    canvas.drawString(2*cm, 1.0*cm, "Data Science in Cybersecurity - Phishing Detection Reproduction")
-    canvas.drawRightString(width-2*cm, 1.0*cm, f"Page {doc.page}")
-    canvas.restoreState()
-
-
-doc = SimpleDocTemplate(
-    str(OUT), pagesize=A4, rightMargin=2*cm, leftMargin=2*cm,
-    topMargin=1.8*cm, bottomMargin=1.8*cm,
-    title="Reproducing and Critically Evaluating a Phishing Website Detector",
-    author="Galia Faour"
-)
-
-story = []
-
-# Cover
-story += [Spacer(1, 2.0*cm), P("FINAL PROJECT", "Subtitle"),
-          P("Reproducing and Critically Evaluating<br/>a Phishing Website Detector", "ReportTitle"),
-          Spacer(1, 0.4*cm),
-          P("A reproduction study of Nicolas Papernot's decision-tree tutorial", "Subtitle"),
-          Spacer(1, 1.0*cm)]
-cover_data = [
-    ["Course", "Data Science in Cybersecurity"],
-    ["Student", "GALIA FAOUR"],
-    ["Student ID", "214673840"],
-    ["Selected source", "github.com/npapernot/phishing-detection"],
-    ["Dataset", "UCI Phishing Websites (DOI: 10.24432/C51W2X)"],
-    ["Date", "July 2026"],
-]
-story += [table(cover_data, widths=[3.5*cm, 10.5*cm], header=False), Spacer(1, 1.1*cm),
-          P("Research question", "H2x"),
-          P("Can the tutorial's claim of approximately 90.5% accuracy be reproduced, and does that number provide enough evidence that the detector would be useful in a cybersecurity setting?", "Callout"),
-          Spacer(1, 1.4*cm),
-          P("Prepared as an individual critical reproduction study. All experiments use a fixed random seed and an executable notebook.", "Subtitle"),
-          PageBreak()]
-
-# Executive summary
-story += [P("Executive Summary", "H1x")]
-story += [P(
-    "This project reproduces and critically evaluates Nicolas Papernot's tutorial <i>Detecting phishing websites using a decision tree</i>. The tutorial presents phishing detection as a binary classification problem using 30 hand-crafted URL, webpage, domain, and reputation indicators. It claims that a decision tree achieves approximately 90.5% accuracy and that logistic regression performs worse. The supplied data originates from the UCI Phishing Websites benchmark."
-), P(
-    f"The central reproducibility finding is an internal version mismatch. The README describes 2,456 websites, 2,000 training examples, and 456 test examples. The current repository CSV actually contains {RESULTS['raw_rows']:,} rows, consistent with UCI's current metadata. Because the script tests every row after index 2,000, it now evaluates {RESULTS['raw_rows']-2000:,} examples. The unchanged Python 2 script also fails under modern Python 3. A modern reimplementation of the current slicing behavior obtains {RESULTS['source_current_behavior']['accuracy']:.1%} accuracy, close to the headline claim. Restricting the file to the 2,456 rows documented by the README instead gives {RESULTS['source_readme_interpretation']['accuracy']:.1%}, demonstrating that the claimed protocol is no longer uniquely reproducible."
-), P(
-    f"The data audit found {RESULTS['exact_duplicate_rows']:,} exact duplicate rows ({RESULTS['exact_duplicate_rows']/RESULTS['raw_rows']:.1%} of the file) and {RESULTS['conflicting_feature_patterns']} feature patterns associated with both labels. Exact duplicates were removed before the improved experiment, leaving {RESULTS['unique_rows']:,} rows. A stratified 80/20 split, five-fold stratified cross-validation, and three model families were then used. On the held-out deduplicated test set, Random Forest achieved {RESULTS['test_results']['Random Forest']['accuracy']:.1%} accuracy, {RESULTS['test_results']['Random Forest']['recall']:.1%} phishing recall, {RESULTS['test_results']['Random Forest']['f1']:.1%} F1, {RESULTS['test_results']['Random Forest']['mcc']:.3f} MCC, and {RESULTS['test_results']['Random Forest']['roc_auc']:.3f} ROC-AUC. It outperformed the Decision Tree and Logistic Regression on the selected metrics."
-), P(
-    "The results support the narrow conclusion that the engineered features contain useful predictive signal within this benchmark. They do not support production deployment. The source reports accuracy alone, uses an unjustified row-order split, supplies no random seed, ignores duplicates and label ambiguity, and provides neither raw URLs nor the feature-extraction pipeline. It also lacks timestamps, making temporal validation and drift analysis impossible. The benchmark's near-balanced class distribution does not represent deployment, where legitimate pages dominate and even a modest false-positive rate can overwhelm users or analysts."
-), P(
-    "Recommendation: retain the tutorial as an educational baseline, not as an operational phishing detector. A deployment-oriented study should collect timestamped raw URLs, group observations by domain or campaign, evaluate on future data, calibrate probabilities, test realistic prevalence, document feature extraction, and choose the alert threshold using explicit false-positive and false-negative costs."
-), PageBreak()]
-
-# Source summary
-story += [P("1. Summary of the Source", "H1x"), P("Problem and importance", "H2x"), P(
-    "Phishing pages imitate trusted services to steal credentials, payment information, or other sensitive data. Automated detection matters because malicious campaigns can be created and moved faster than manual blocklists are updated. In this formulation, each website is classified as phishing (1) or legitimate (-1). A false negative exposes users; a false positive blocks or escalates a legitimate page."
-), P("Proposed solution", "H2x"), P(
-    "The tutorial trains a scikit-learn DecisionTreeClassifier on the first 2,000 CSV rows and predicts all remaining rows. It describes 30 indicators, including URL length, use of an IP address, subdomains, SSL state, anchors, domain age, web traffic, page rank, iframe use, and statistical reports. A second script trains Logistic Regression and states that it performs worse. The principal reported evidence is a single accuracy value of about 90.5%."
-), P("Dataset", "H2x"), P(
-    "The repository attributes the data to UCI. UCI describes 11,055 instances, 30 integer predictors, no missing values, and collection mainly from PhishTank, MillerSmiles, and Google search operators [2]. The repository's README instead describes 2,456 websites. The current CSV matches UCI's 11,055-row size, showing that the data changed without corresponding documentation or a versioned experimental protocol."
-), fig("class_distribution.png", "Figure 1. Repository class distribution. The benchmark is comparatively balanced and should not be confused with deployment prevalence."), PageBreak()]
-
-# Critical evaluation
-story += [P("2. Critical Evaluation", "H1x"), P("Claims and evidential support", "H2x")]
-claims = [
-    ["Claim", "Finding", "Assessment"],
-    ["Decision tree reaches about 90.5% accuracy.",
-     f"Current slicing gives {RESULTS['source_current_behavior']['accuracy']:.1%}; the README-sized interpretation gives {RESULTS['source_readme_interpretation']['accuracy']:.1%}.",
-     "Partially supported, but the protocol is ambiguous and accuracy alone is insufficient."],
-    ["Logistic regression performs worse.",
-     f"On the improved deduplicated test, Logistic Regression F1 is {RESULTS['test_results']['Logistic Regression']['f1']:.3f}, versus {RESULTS['test_results']['Decision Tree']['f1']:.3f} for Decision Tree and {RESULTS['test_results']['Random Forest']['f1']:.3f} for Random Forest.",
-     "Supported on this benchmark, but the source lacks a controlled comparison."],
-    ["The model detects phishing websites successfully.",
-     "Benchmark performance is strong, but time, campaign groups, raw URLs, realistic prevalence, and external validation are absent.",
-     "Not justified as a production or generalization claim."],
-]
-story += [table(claims, widths=[4.2*cm, 7.0*cm, 5.0*cm]), P("Methodological weaknesses", "H2x"), bullets([
-    "Hard-coded row-order split with no explanation, randomization, stratification, or cross-validation.",
-    "Accuracy is the only reported metric; false positives and false negatives are not examined.",
-    "No fixed random seed, confidence interval, variance estimate, or hyperparameter-selection protocol.",
-    "The code uses Python 2 syntax and fails unchanged in a current Python 3 environment.",
-    "The README and included data disagree about the number of rows and test cases.",
-    f"{RESULTS['exact_duplicate_rows']:,} exact duplicates and {RESULTS['conflicting_feature_patterns']} contradictory feature patterns are ignored.",
-    "The feature extractor, raw URLs, timestamps, and collection protocol needed for end-to-end reproduction are unavailable.",
-    "No discussion of concept drift, adversarial adaptation, prevalence shift, probability calibration, or operational costs."
-]), P(
-    "The source remains useful as a compact educational baseline. It provides public code and data, defines a clear problem, and produces a plausible benchmark result. Its weakness is not simplicity itself; it is that the 90.5% number is presented without the validity checks required to interpret it."
-), PageBreak()]
-
-# Feature engineering
-story += [P("3. Feature Engineering Analysis", "H1x"), P("What the source does", "H2x"), P(
-    "The scripts perform no explicit encoding, normalization, scaling, aggregation, feature creation, or selection. However, substantial engineering occurred before the CSV was published: raw websites were transformed into 30 hand-crafted rules with values -1, 0, or 1. This hidden preprocessing is the core of the system. Without the original URLs and extraction implementation, feature correctness, latency, safety, and train-serving consistency cannot be audited."
-), P("Transformations in the reproduction", "H2x"), bullets([
-    "Exact full-row duplicates are removed before splitting to reduce direct leakage.",
-    "The semantic -1/0/1 codes are retained. One-hot encoding was not required for the chosen benchmark comparison; the codes carry rule-defined ordering, though the exact spacing remains an assumption.",
-    "Standardization is applied only inside the Logistic Regression pipeline. It centers and scales predictors so coefficient fitting is numerically stable. Tree models use split order and do not require scaling.",
-    "Stratification preserves class prevalence in train and test sets. Every transformation is fitted only on training data.",
-    "Mutual-information selection of 15 predictors is tested under cross-validation rather than assumed to help."
-]), P("Redundancy and ambiguity", "H2x"), P(
-    "No two predictor columns are identical and no predictor is constant. Spearman correlation is used to screen monotonic redundancy among ordinal codes. Highly associated features can duplicate information, destabilize linear coefficients, or divide tree importance. A practical response is to inspect pairs, test ablation or mutual-information selection inside cross-validation, and preserve cybersecurity meaning when choosing among correlated features. More seriously, 64 identical feature vectors have opposite labels. No deterministic model using only these predictors can perfectly separate such cases."
-), fig("feature_distributions.png", "Figure 2. Predictor-value distributions. Classical continuous outlier rules are inappropriate because all predictors are bounded encoded categories."), PageBreak(),
-P("Correlation methodology", "H2x"), P(
-    "Spearman rho is Pearson correlation applied to ranks. It is suitable here as an exploratory measure because relationships may be monotonic rather than linear and the predictors are ordered codes. It is more robust than Pearson to unequal scaling and outliers. Kendall tau offers an intuitive concordance measure and is attractive for small samples, but the many ties and larger computation make Spearman a practical choice. All three remain limited because the code meanings vary by feature, ties are common, and correlation does not establish causality or deployment value."
-), fig("spearman_heatmap.png", "Figure 3. Spearman correlation matrix used as a redundancy screen, not as causal evidence."), P("Additional features", "H2x"), P(
-    "Useful extensions include lexical URL entropy, suspicious token counts, edit distance to protected brands, domain and certificate age in days, registrar and ASN reputation, redirect-chain depth, DNS volatility, form-action destinations, JavaScript obfuscation indicators, and campaign-level graph features. Timestamp and collection-source fields are especially important for out-of-time evaluation. Features must be obtainable safely at prediction time and resistant to attacker manipulation."
-), PageBreak()]
-
-# Reproducibility
-story += [P("4. Reproducibility Analysis", "H1x")]
-repro_rows = [
-    ["Requirement", "Observation", "Status"],
-    ["Code executes unchanged", "Python 2 print statements raise a SyntaxError under Python 3.", "No"],
-    ["Data available", "CSV is included, but its current 11,055 rows contradict the README's 2,456.", "Partial"],
-    ["Dependencies specified", "Only scikit-learn installation is mentioned; versions are unpinned.", "Partial"],
-    ["Feature extraction reproducible", "Raw URLs and extraction implementation are absent.", "No"],
-    ["Split defined", "Slicing is visible, but documentation and current behavior disagree.", "Partial"],
-    ["Randomness controlled", "No random seed is set.", "No"],
-    ["Metrics reproducible", "Accuracy formula is standard, but the exact data version is unclear.", "Partial"],
-]
-story += [table(repro_rows, widths=[3.7*cm, 9.2*cm, 2.2*cm]), Spacer(1, 8), P(
-    f"A modernized reproduction of the current code's actual slice yields {RESULTS['source_current_behavior']['accuracy']:.4f} accuracy on {RESULTS['raw_rows']-2000:,} test rows. Applying the README's stated 456-row test interpretation yields {RESULTS['source_readme_interpretation']['accuracy']:.4f}. This large protocol-dependent difference means a future reader cannot identify one authoritative experiment from the repository alone."
-), P(
-    "The submitted notebook resolves these weaknesses for the benchmark experiment: it records feature names, validates values, uses fixed seeds, removes exact duplicates, keeps preprocessing in pipelines, reports environment requirements, performs stratified cross-validation, preserves a held-out test set, saves all outputs, and documents every methodological decision. It cannot reconstruct raw URL processing or temporal validity because the necessary source data do not exist."
-), PageBreak()]
-
-# Experiments
-story += [P("5. Experimental Results", "H1x"), P("Experimental design", "H2x"), bullets([
-    f"Data audit on {RESULTS['raw_rows']:,} rows and 30 predictors; removal of {RESULTS['exact_duplicate_rows']:,} exact duplicates leaves {RESULTS['unique_rows']:,} rows.",
-    "Stratified 80/20 train-test split with random_state=42.",
-    "Five-fold shuffled StratifiedKFold on the training partition for model comparison.",
-    "Logistic Regression with scaling and balanced class weights; pruned Decision Tree; Random Forest with balanced subsample weights.",
-    "Final evaluation on one untouched test partition using Accuracy, Precision, Recall, F1, F2, MCC, ROC-AUC, and confusion matrices."
-]), P("Held-out results", "H2x"), metric_table(), Spacer(1, 8), P(
-    f"Random Forest is the strongest tested model: F1={RESULTS['test_results']['Random Forest']['f1']:.3f}, MCC={RESULTS['test_results']['Random Forest']['mcc']:.3f}, and ROC-AUC={RESULTS['test_results']['Random Forest']['roc_auc']:.3f}. Its five-fold mean F1 is {RESULTS['cv_results']['Random Forest']['cv_f1_mean']:.3f} with standard deviation {RESULTS['cv_results']['Random Forest']['cv_f1_sd']:.3f}, suggesting the held-out result is not an isolated lucky split. Logistic Regression remains a useful interpretable baseline, while tree models better capture interactions and nonlinearity in the rule-based features."
-), fig("confusion_matrices.png", "Figure 4. Confusion matrices on the deduplicated held-out test set. Positive class: phishing."), PageBreak(),
-fig("roc_pr_curves.png", "Figure 5. ROC and precision-recall curves. Threshold-free discrimination is strong within the benchmark, but deployment precision will change with prevalence."), P("Feature importance", "H2x"), P(
-    "Random Forest importance concentrates on SSLfinal_State and URL_of_Anchor, followed by subdomain, prefix/suffix, web-traffic, link-tag, and server-form-handler indicators. These are plausible security signals, but impurity importance is not causal and may split credit among correlated variables. Valid certificates are now easy for attackers to obtain, illustrating why feature relevance can decay."
-), fig("feature_importance.png", "Figure 6. Top Random Forest impurity-based feature importances."), PageBreak()]
-
-# Metrics + error
-story += [P("6. Evaluation Metrics and Error Analysis", "H1x"), P("Metric definitions and cybersecurity meaning", "H2x")]
-metric_rows = [
-    ["Metric", "Definition", "Cybersecurity interpretation"],
-    ["Accuracy", "(TP + TN) / N", "Overall correctness; misleading when legitimate traffic dominates."],
-    ["Precision", "TP / (TP + FP)", "Fraction of phishing alerts that are genuine; low values create alert fatigue and block legitimate pages."],
-    ["Recall", "TP / (TP + FN)", "Fraction of phishing pages detected; false negatives expose users."],
-    ["F1", "2PR / (P + R)", "Harmonic balance when precision and recall have similar importance."],
-    ["F2", "5PR / (4P + R)", "Recall-weighted balance when missed phishing is considered costlier."],
-    ["MCC", "Correlation of observed and predicted binary labels", "Balanced summary using all four confusion cells; robust to unequal class sizes."],
-    ["ROC-AUC", "P(score(phish) > score(legitimate))", "Ranking quality across thresholds; can look optimistic at very low prevalence."],
-]
-story += [table(metric_rows, widths=[2.1*cm, 4.3*cm, 9.4*cm]), P("Threshold policy", "H2x")]
-th_rows = [["Threshold", "False positives", "False negatives", "Precision", "Recall", "F2", "MCC"]]
-for threshold, vals in RESULTS["threshold_results"].items():
-    th_rows.append([threshold, int(vals["false_positives"]), int(vals["false_negatives"]),
-                    f"{vals['precision']:.3f}", f"{vals['recall']:.3f}",
-                    f"{vals['f2']:.3f}", f"{vals['mcc']:.3f}"])
-story += [table(th_rows, widths=[2.2*cm]*7), Spacer(1, 8), P(
-    "At threshold 0.30, phishing recall rises but false positives increase. At threshold 0.70, precision rises while many more phishing pages are missed. The default 0.50 is a convention, not a security policy. A browser interstitial, an email quarantine system, and a SOC investigation queue have different costs and should use different thresholds."
-), P("Failure patterns", "H2x"), P(
-    "The Random Forest makes both error types even after deduplication. False positives can disrupt access and erode trust; false negatives can lead to stolen credentials or malware delivery. Some failures reflect the 64 contradictory feature patterns, where identical inputs receive opposite labels. Other failures likely arise because the compact indicators omit brand impersonation, campaign relationships, rapidly changing infrastructure, and temporal context. Error analysis should therefore guide data collection, not merely hyperparameter tuning."
-), PageBreak()]
-
-# Conclusions
-story += [P("7. Conclusions and Future Work", "H1x"), P("Key findings", "H2x"), bullets([
-    "The 90.5% headline is approximately reproduced only under the current code's behavior; the documented 456-row interpretation produces a different result.",
-    "The current repository is not fully reproducible because code, documentation, and data versions disagree and the code is Python 2.",
-    f"Exact duplicates account for {RESULTS['exact_duplicate_rows']/RESULTS['raw_rows']:.1%} of rows; contradictory feature patterns reveal irreducible ambiguity.",
-    "After exact-deduplication, all tested models retain strong benchmark signal, and Random Forest performs best.",
-    "Accuracy alone is inadequate. Recall, precision, F2, MCC, threshold behavior, and error consequences materially change interpretation.",
-    "No evidence establishes temporal or real-world deployment validity."
-]), P("Strengths", "H2x"), P(
-    "The source offers a clear problem, accessible public data, simple code, and a defensible baseline. The reproduction adds systematic EDA, leakage controls, three models, cross-validation, multiple metrics, threshold analysis, feature selection, feature importance, error analysis, and explicit links between mathematics and phishing operations."
-), P("Limitations", "H2x"), P(
-    "This study inherits the benchmark's age, hand-crafted labels, missing raw URLs, absent timestamps, and unknown campaign grouping. Removing exact duplicate rows does not guarantee that closely related domains or campaigns are separated. Hyperparameter exploration was intentionally limited to avoid test-set overfitting. ROC-AUC and held-out metrics remain conditional on the benchmark distribution."
-), P("Future improvements", "H2x"), bullets([
-    "Release raw URLs or privacy-preserving identifiers together with deterministic feature-extraction code and versioned data.",
-    "Collect timestamps and use an out-of-time split; monitor feature and performance drift.",
-    "Group by registered domain, phishing campaign, or collection source to prevent related samples crossing folds.",
-    "Evaluate probability calibration and precision-recall performance under realistic base rates.",
-    "Define operational costs with users and analysts, then choose thresholds and report workload.",
-    "Add lexical, certificate, DNS, hosting, HTML, brand-similarity, and graph features; test robustness against adaptive attackers.",
-    "Validate on a separate contemporary dataset before any deployment claim."
-]), P("Final recommendation", "H2x"), P(
-    "The project is recommended as a teaching example and benchmark baseline. It is not recommended as a production phishing detector in its current form. The author's narrow accuracy claim is plausible, but the broader implication of reliable real-world detection is not supported by the provided evidence."
-), PageBreak()]
-
-# Summing up + refs
-story += [P("8. Summing It Up", "H1x"), P(
-    "This project examined a tutorial that trains a Decision Tree to identify phishing websites from 30 engineered indicators. The supplied UCI-derived dataset and model code make partial reproduction possible, but the current repository contains 11,055 rows while its README describes 2,456, and the Python 2 scripts do not run unchanged today. Reimplementing the current slice produces approximately the advertised accuracy; following the README-sized experiment produces a different result. The author's evidence is therefore too fragile to support a general claim."
-), P(
-    f"The improved study removed {RESULTS['exact_duplicate_rows']:,} exact duplicate rows, used a stratified held-out test, applied five-fold cross-validation, compared Logistic Regression, Decision Tree, and Random Forest, and reported metrics tied to phishing consequences. Random Forest performed best with {RESULTS['test_results']['Random Forest']['accuracy']:.1%} accuracy, {RESULTS['test_results']['Random Forest']['recall']:.1%} recall, {RESULTS['test_results']['Random Forest']['f1']:.1%} F1, and {RESULTS['test_results']['Random Forest']['mcc']:.3f} MCC. This supports the value of the engineered indicators inside the benchmark."
-), P(
-    "The most important insight is methodological: benchmark success is not deployment evidence. Duplicate leakage, contradictory labels, missing temporal data, unknown campaign relationships, hidden feature extraction, and unrealistic prevalence all threaten validity. I would reuse the study's basic pipeline on similar binary classification problems only after rebuilding the data protocol, adding group-aware and temporal testing, and defining operational error costs."
-), P("References", "H1x"), P(
-    "[1] N. Papernot, <i>Detecting phishing websites using a decision tree</i>. GitHub repository: https://github.com/npapernot/phishing-detection (accessed July 5, 2026)."
-), P(
-    "[2] R. Mohammad and L. McCluskey, <i>Phishing Websites</i> [Dataset], UCI Machine Learning Repository, 2012. https://doi.org/10.24432/C51W2X"
-), P(
-    "[3] R. M. Mohammad, F. Thabtah, and L. McCluskey, <i>An assessment of features related to phishing websites using an automated technique</i>, International Conference for Internet Technology and Secured Transactions, 2012."
-), P(
-    "[4] scikit-learn developers, <i>scikit-learn documentation</i>. https://scikit-learn.org/stable/ (accessed July 5, 2026)."
-), Spacer(1, 10), P(
-    "All numerical results and figures in this report were generated by the accompanying executable notebook."
-, "Callout")]
-
-doc.build(story, onFirstPage=footer, onLaterPages=footer)
-print(f"Wrote {OUT}")
+if __name__ == "__main__":
+    build_pdf_report()
