@@ -40,3 +40,15 @@ class LinkLensTests(unittest.TestCase):
                 response = client.post("/scan", json={"url": url + "?test=private-value"})
                 self.assertEqual(response.json()["verdict"], expected)
                 self.assertNotIn("private-value", response.text)
+
+
+class LaunchTest(unittest.TestCase):
+    def test_gradio_routes(self):
+        from fastapi.testclient import TestClient
+        from gradio.routes import App
+        from app import app, demo
+        server = App.create_app(demo, app_kwargs={"routes": list(app.router.routes)})
+        with TestClient(server) as client:
+            self.assertIn("LinkLens", client.get("/").text)
+            self.assertEqual(client.post("/scan", json={"url": "example.org"}).json()["verdict"], "low")
+            self.assertEqual(client.get("/config").status_code, 200)

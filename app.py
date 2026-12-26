@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -102,9 +101,8 @@ def scan(request: Scan):
 
 
 app.mount("/web", StaticFiles(directory=web), name="web")
-# Retain Gradio client routes while serving the custom interface first.
-app = gr.mount_gradio_app(app, demo, path="/")
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0" if os.getenv("SPACE_ID") else "127.0.0.1",
-                port=int(os.getenv("GRADIO_SERVER_PORT", "7860")), access_log=False)
+    # Let the Gradio SDK handle the Space listener. Register LinkLens before
+    # Gradio's own homepage while preserving its API and startup handlers.
+    demo.launch(app_kwargs={"routes": list(app.router.routes)})
