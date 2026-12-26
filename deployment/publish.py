@@ -10,6 +10,7 @@ from huggingface_hub import HfApi
 
 def main():
     files = [
+        "web/index.html", "web/style.css", "web/main.js", "web/jsQR.js", "web/jsQR-LICENSE.txt",
         "app.py", "src/config.py", "src/url_features.py", "src/predict_url.py",
         "output/models/modern_phishing_bundle.joblib",
         "deployment/requirements.txt", "deployment/README.md",
