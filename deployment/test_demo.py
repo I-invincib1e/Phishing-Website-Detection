@@ -43,12 +43,11 @@ class LinkLensTests(unittest.TestCase):
 
 
 class LaunchTest(unittest.TestCase):
-    def test_gradio_routes(self):
+    def test_public_entrypoint(self):
         from fastapi.testclient import TestClient
-        from gradio.routes import App
-        from app import app, demo
-        server = App.create_app(demo, app_kwargs={"routes": list(app.router.routes)})
-        with TestClient(server) as client:
-            self.assertIn("LinkLens", client.get("/").text)
+        from deployment.server import application
+        with TestClient(application) as client:
+            self.assertIn("<title>LinkLens", client.get("/").text)
+            self.assertIn("javascript", client.get("/web/main.js").headers["content-type"])
             self.assertEqual(client.post("/scan", json={"url": "example.org"}).json()["verdict"], "low")
             self.assertEqual(client.get("/config").status_code, 200)

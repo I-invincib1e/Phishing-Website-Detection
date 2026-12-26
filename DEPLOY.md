@@ -1,5 +1,7 @@
 # Update LinkLens
 
+For the original Gradio Space, first run deployment/SwitchUI.ipynb or use `python deployment/switch_ui.py`. This changes the Space SDK to Docker and checks the public homepage, JavaScript and a prediction. The old Repair notebook targets a previous revision and cannot switch the homepage. Use the updater below for subsequent Docker UI changes.
+
 [Update the existing Nrex Space in Colab](https://colab.research.google.com/github/I-invincib1e/Phishing-Website-Detection/blob/main/deployment/Update.ipynb) once this change is merged. Run the single cell. The updater only sends app.py and the web assets, preserving the model. A Space rebuild briefly interrupts access. Alternatively run `python deployment/update.py` with the deployment environment active.
 
 The public interface uses FastAPI with the existing Gradio API mounted behind it. The middle verdict combines both caution tiers and any lower score with a rule warning. The model and original numerical thresholds are unchanged. QR images stay in the browser using [jsQR 1.4.0](https://www.npmjs.com/package/jsqr/v/1.4.0) under the included Apache 2.0 license. Print to PDF depends on browser support.
@@ -22,7 +24,7 @@ requirements replace the full research environment for these commands.
 python -m pip install -r deployment/requirements.txt
 python -m unittest discover -s tests
 python -m unittest deployment.test_demo
-python app.py
+python -m uvicorn deployment.server:application --port 7860
 ```
 
 Stop the local server before running `python deployment/publish.py`. Set HF_TOKEN

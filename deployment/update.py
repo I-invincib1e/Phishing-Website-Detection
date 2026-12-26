@@ -13,10 +13,10 @@ def main():
     api = HfApi(token=token.strip())
     print("Checking Space and current revision…", flush=True)
     info = api.space_info(SPACE, timeout=30)
-    if info.sdk != "gradio" or not any(
+    if info.sdk != "docker" or not any(
         f.rfilename == "output/models/modern_phishing_bundle.joblib" for f in info.siblings
     ):
-        raise RuntimeError("Expected the existing Gradio Space and trained model.")
+        raise RuntimeError("Expected the existing Docker Space and trained model.")
     print("Updating interface only. Previous revision", info.sha, flush=True)
     api.upload_folder(repo_type="space", repo_id=SPACE, folder_path=".",
                       allow_patterns=FILES, parent_commit=info.sha,

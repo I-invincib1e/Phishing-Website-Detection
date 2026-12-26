@@ -1,4 +1,4 @@
-"""Publish a minimal public Gradio Space. Run from the project root."""
+"""Publish a minimal public Docker Space. Run from the project root."""
 from getpass import getpass
 import os
 from pathlib import Path
@@ -14,6 +14,7 @@ def main():
         "app.py", "src/config.py", "src/url_features.py", "src/predict_url.py",
         "output/models/modern_phishing_bundle.joblib",
         "deployment/requirements.txt", "deployment/README.md",
+        "deployment/Dockerfile", "deployment/server.py",
     ]
     with TemporaryDirectory() as folder:
         for name in files:
@@ -22,7 +23,7 @@ def main():
             copyfile(name, dest)
         api = HfApi(token=os.getenv("HF_TOKEN") or getpass("Hugging Face write token: "))
         repo = api.whoami()["name"] + "/phishing-url-checker"
-        api.create_repo(repo_id=repo, repo_type="space", space_sdk="gradio",
+        api.create_repo(repo_id=repo, repo_type="space", space_sdk="docker",
                         private=False, exist_ok=False)
         api.upload_folder(folder_path=folder, repo_id=repo, repo_type="space")
         print(f"https://huggingface.co/spaces/{repo}")
