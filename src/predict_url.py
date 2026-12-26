@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 
 import joblib
 import numpy as np
@@ -16,13 +17,19 @@ from src.url_features import (
 )
 
 
+@lru_cache(maxsize=1)
+def _load_model():
+    bundle = joblib.load(MODEL_BUNDLE_PATH)
+    return bundle, shap.TreeExplainer(bundle["xgb_model"])
+
+
 def predict_url(url: str, top_k: int = 6) -> dict:
     """Score a raw URL using the saved artifact-controlled Hybrid Ensemble and SHAP."""
     if not MODEL_BUNDLE_PATH.exists():
         raise FileNotFoundError(
             f"Model bundle not found at {MODEL_BUNDLE_PATH}. Run `python -m src.run_experiments` first."
         )
-    bundle = joblib.load(MODEL_BUNDLE_PATH)
+    bundle, explainer = _load_model()
     feats_df, canonical_hosts = extract_debiased_host_batch([url])
     canon_host = canonical_hosts[0]
     full_feats = extract_url_features(url)
@@ -49,7 +56,6 @@ def predict_url(url: str, top_k: int = 6) -> dict:
     if full_feats["suspicious_token_count"] >= 2.0:
         deception_flags.append(f"suspicious_lure_tokens({int(full_feats['suspicious_token_count'])})")
 
-    explainer = shap.TreeExplainer(bundle["xgb_model"])
     shap_vals = explainer.shap_values(feats_df)
     if isinstance(shap_vals, list):
         shap_vals = shap_vals[1]
@@ -119,3 +125,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
