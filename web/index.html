@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkLens · Phishing checker</title>
+<link rel="stylesheet" href="/web/style.css"><script defer src="/web/main.js"></script></head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 1 0-7l3-3a5 5 0 0 1 7 7l-2 2M14 10a5 5 0 0 1 0 7l-3 3a5 5 0 0 1-7-7l2-2"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 5.5v6Q4 19 12 22q8-3 9-10.5v-6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></symbol>
+<symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM21 14v3m-7 4h3m4 0h-.1"/></symbol>
+</svg>
+<header><a class="brand" href="/"><svg><use href="#shield"/></svg>LinkLens</a>
+<nav><button id="about">How it works</button><button id="history"><svg><use href="#clock"/></svg><span>History</span></button>
+<button id="theme" title="Switch theme" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button></nav></header>
+<main>
+<section id="hero">
+<div class="art" aria-hidden="true"><canvas id="orbit"></canvas>
+<svg viewBox="0 0 120 136" class="glass">
+<defs>
+<linearGradient id="surface" x2=".95" y2="1"><stop stop-color="#b7fff2"/><stop offset=".12" stop-color="#41bfa9"/><stop offset=".46" stop-color="#0c584d"/><stop offset=".85" stop-color="#072e2b"/><stop offset="1" stop-color="#2ab899"/></linearGradient>
+<linearGradient id="rim" x2=".7" y2="1"><stop stop-color="#f1fffa"/><stop offset=".4" stop-color="#53ffd0"/><stop offset=".65" stop-color="#08776a"/><stop offset="1" stop-color="#a5ffe7"/></linearGradient>
+<path id="plate" d="M60 5Q87 18 112 21V60Q111 102 60 131Q9 102 8 60V21Q33 18 60 5Z"/>
+</defs>
+<use href="#plate" fill="url(#surface)" stroke="url(#rim)" stroke-width="3"/>
+<use href="#plate" transform="translate(6 7)scale(.9)" stroke="#80ffda" stroke-opacity=".55" fill="none"/>
+<path fill="#baffeb" opacity=".1" d="M60 6V130Q111 102 112 60V21Q87 18 60 6"/>
+<path d="M38 65 54 81 84 48" stroke="#caffef" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+<h1>Is this link <em>safe?</em></h1><p>Check a link for signs of phishing before you open it.</p>
+</section>
+<form id="form"><div class="field"><svg><use href="#link"/></svg><input id="address" type="text" inputmode="url" maxlength="2048" aria-label="Website address" placeholder="Paste a link here" autocomplete="off" spellcheck="false" required>
+<button type="button" id="paste">Paste</button><button type="button" id="read" title="Upload QR image" aria-label="Upload QR image"><svg><use href="#qr"/></svg></button>
+<input type="file" hidden id="file" accept="image/png,image/jpeg,image/webp"></div>
+<button class="primary" id="submit">Check link <svg><use href="#arrow"/></svg></button></form>
+<div id="notice" role="status"></div>
+<div id="examples">Try an example <button>example.org</button><button>account-verify.example.com/login</button></div>
+<section hidden id="report" aria-live="polite">
+<article><div id="headline"><b id="badge"></b><div><h2 id="verdict" tabindex="-1"></h2><code id="host"></code></div></div>
+<p id="advice"></p><div class="actions"><button id="again">Check another link</button><button id="save">Print / Save PDF</button></div></article>
+<h3>Link review</h3><div id="checks"></div>
+<details><summary>Technical analysis</summary><div id="metrics"></div></details>
+<small>A link check cannot guarantee safety. LinkLens does not inspect the website itself.</small></section>
+</main>
+<footer><span><svg><use href="#shield"/></svg>Checks the link without visiting it</span><button id="privacy">Privacy</button></footer>
+<dialog><button id="close" aria-label="Close">×</button><h2 id="title"></h2><div id="body"></div></dialog>
+</body></html>

@@ -23,3 +23,20 @@ class DemoTests(unittest.TestCase):
         result = predict_url("http://127.0.0.1/login/verify/account")
         self.assertGreaterEqual(len(result["deception_flags"]), 2)
         self.assertGreaterEqual(result["phishing_probability"], .9)
+
+
+class LinkLensTests(unittest.TestCase):
+    def test_api(self):
+        from fastapi.testclient import TestClient
+        from app import app
+        with TestClient(app) as client:
+            self.assertIn("LinkLens", client.get("/").text)
+            for path in ("style.css", "main.js", "jsQR.js"):
+                self.assertEqual(client.get("/web/" + path).status_code, 200)
+            for url in ("https://<xyz>.org", "file:///invalid.com", "https://me:pw@example.org"):
+                self.assertEqual(client.post("/scan", json={"url": url}).status_code, 400)
+            for url, expected in (("example.org", "low"), ("example.org/login/verify", "review"),
+                                  ("http://127.0.0.1/login/verify", "high")):
+                response = client.post("/scan", json={"url": url + "?test=private-value"})
+                self.assertEqual(response.json()["verdict"], expected)
+                self.assertNotIn("private-value", response.text)
